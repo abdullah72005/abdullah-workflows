@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Pull the published main of every source repo into its folder.
+set -euo pipefail
+cd "$(dirname "$0")"
+for name in abdullah-claude-workflow abdullah-t3-workflow abdullah-orchestrator abdullah-manual-workflow abdullah-skills; do
+  echo "== $name"
+  git subtree pull --prefix="$name" "https://github.com/abdullah72005/$name.git" main -m "chore: Sync $name"
+done
