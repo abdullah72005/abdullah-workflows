@@ -247,7 +247,8 @@ Use the MCP tools below. Every tool except `orchestrator_start` and `orchestrato
    and an explicit `skills` object keyed by role and stable writer ID. Pass
    `skills` only with names the user actually requested; naming
    `abdullah-skills` allows any skill in its "Picking skills" table, within the
-   limit of six per role. Show the resolved skill
+   limit of six per role (never the planning or dispatching skills excluded under
+   "Superpowers scoping"). Show the resolved skill
    mapping and the permission-preflight `missing`/`advisories` from the start
    response. Parallel writers are an operator permission; the Architect chooses
    the actual count on the plan and the supervisor falls back to one with a
