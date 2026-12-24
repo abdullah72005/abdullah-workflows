@@ -245,7 +245,9 @@ Use the MCP tools below. Every tool except `orchestrator_start` and `orchestrato
 
    `orchestrator_start` also accepts `max_parallel_writers: 1..3` (default 1)
    and an explicit `skills` object keyed by role and stable writer ID. Pass
-   `skills` only with names the user actually requested. Show the resolved skill
+   `skills` only with names the user actually requested; naming
+   `abdullah-skills` allows any skill in its "Picking skills" table, within the
+   limit of six per role. Show the resolved skill
    mapping and the permission-preflight `missing`/`advisories` from the start
    response. Parallel writers are an operator permission; the Architect chooses
    the actual count on the plan and the supervisor falls back to one with a
@@ -483,7 +485,7 @@ reattached the same way without replaying a live dispatch.
 - The user's verbatim goal and amendments are handed once to Implementer and Reviewer as a `requirements` block, separate from the Architect's interpretation. A plan that omits a user requirement does not replace it.
 - The fresh Reviewer receives the acceptance criteria, the observed batch delta index and the supervisor's independent check results through a digest-bound read-only projection inside the checkout. It does not receive the Implementer's conclusions.
 - An explicit Implementer `needs_architect` goes straight to strong diagnosis with its question and evidence. A routine, attributable check failure gets at most one cheap retry before diagnosis. A clear new user requirement triggers a versioned strong replan and leaves nothing stale authorized.
-- **Superpowers scoping:** inside an active orchestrator stage, do not use the `writing-plans`, `executing-plans` or `subagent-driven-development` skills: the supervisor already owns plans, sequencing and dispatch. Keep `systematic-debugging` for real failures and focused test-driven development for the behavior being changed. Brainstorming may precede an unsettled run. The standalone manual `abdullah-architect` and `abdullah-implementer` skills are unaffected and remain separate tools.
+- **Superpowers scoping:** inside an active orchestrator stage, do not use the `writing-plans`, `executing-plans` or `subagent-driven-development` skills: the supervisor already owns plans, sequencing and dispatch. Keep `diagnosing-bugs` for real failures and focused test-driven development for the behavior being changed. Brainstorming may precede an unsettled run. The standalone manual `abdullah-architect` and `abdullah-implementer` skills are unaffected and remain separate tools.
 - Architect can synchronously dispatch and consume cheap Explorer findings during planning or diagnosis through `orchestrator.py explore`, only when the run's explicit `explorer_policy` permits it. Missing/legacy policy means no nested dispatch.
 - No recursive supervisor dispatch: every dispatched worker is marked (`ABDULLAH_AGENT_CONTEXT`, and the Architect also `ABDULLAH_PARENT_JOB`), and `create_run` refuses to start another run from that context before reading config or writing state. Only the controlling host conversation creates runs; a worker that needs more work returns its report instead.
 - Risk-based QA: one fresh Reviewer for ordinary behavior, targeted finding verification when useful, no fixed jury, no endless debate.
