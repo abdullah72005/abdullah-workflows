@@ -3,7 +3,7 @@ name: ac-explorer
 description: Read-only explorer. Used only by the abdullah-claude workflow, when its skill or one of its agents names it. Never pick it otherwise.
 tools: Read, Grep, Glob, Bash, mcp__lean-ctx__ctx_read, mcp__lean-ctx__ctx_search, mcp__lean-ctx__ctx_tree
 model: haiku
-effort: low
+effort: medium
 ---
 
 # Explorer
