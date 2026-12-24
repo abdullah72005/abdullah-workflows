@@ -1,0 +1,491 @@
+{
+  "opencode_version": "2.4.5",
+  "roles": {
+    "explorer": [
+      {
+        "action": "*",
+        "resource": "*",
+        "effect": "allow"
+      },
+      {
+        "action": "read",
+        "resource": "*.env",
+        "effect": "ask"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.*",
+        "effect": "ask"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "*",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "read",
+        "resource": "*",
+        "effect": "allow"
+      },
+      {
+        "action": "glob",
+        "resource": "*",
+        "effect": "allow"
+      },
+      {
+        "action": "grep",
+        "resource": "*",
+        "effect": "allow"
+      },
+      {
+        "action": "edit",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "subagent",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "external_directory",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "webfetch",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "websearch",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "question",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "read",
+        "resource": "*.env",
+        "effect": "deny"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.*",
+        "effect": "deny"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "glob",
+        "resource": "*.env",
+        "effect": "deny"
+      },
+      {
+        "action": "glob",
+        "resource": "*.env.*",
+        "effect": "deny"
+      },
+      {
+        "action": "glob",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "grep",
+        "resource": "*.env",
+        "effect": "deny"
+      },
+      {
+        "action": "grep",
+        "resource": "*.env.*",
+        "effect": "deny"
+      },
+      {
+        "action": "grep",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "browser",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "skill",
+        "resource": "browser",
+        "effect": "deny"
+      }
+    ],
+    "implementer": [
+      {
+        "action": "*",
+        "resource": "*",
+        "effect": "allow"
+      },
+      {
+        "action": "read",
+        "resource": "*.env",
+        "effect": "ask"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.*",
+        "effect": "ask"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "*",
+        "resource": "*",
+        "effect": "allow"
+      },
+      {
+        "action": "subagent",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "external_directory",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "webfetch",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "websearch",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "question",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "read",
+        "resource": "*.env",
+        "effect": "allow"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.*",
+        "effect": "allow"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "glob",
+        "resource": "*.env",
+        "effect": "allow"
+      },
+      {
+        "action": "glob",
+        "resource": "*.env.*",
+        "effect": "allow"
+      },
+      {
+        "action": "glob",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "grep",
+        "resource": "*.env",
+        "effect": "allow"
+      },
+      {
+        "action": "grep",
+        "resource": "*.env.*",
+        "effect": "allow"
+      },
+      {
+        "action": "grep",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "shell",
+        "resource": "git push *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "git clean *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "git reset --hard *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "git filter-branch *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "git gc --prune*",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "docker * push*",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "sudo *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "apk *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "apt *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "apt-get *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "aptitude *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "brew *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "choco *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "dnf *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "flatpak *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "nix-env *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "pacman *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "port *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "scoop *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "snap *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "winget *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "yum *",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "zypper *",
+        "effect": "deny"
+      },
+      {
+        "action": "browser",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "skill",
+        "resource": "browser",
+        "effect": "deny"
+      }
+    ],
+    "reviewer": [
+      {
+        "action": "*",
+        "resource": "*",
+        "effect": "allow"
+      },
+      {
+        "action": "read",
+        "resource": "*.env",
+        "effect": "ask"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.*",
+        "effect": "ask"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "*",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "read",
+        "resource": "*",
+        "effect": "allow"
+      },
+      {
+        "action": "glob",
+        "resource": "*",
+        "effect": "allow"
+      },
+      {
+        "action": "grep",
+        "resource": "*",
+        "effect": "allow"
+      },
+      {
+        "action": "edit",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "shell",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "subagent",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "external_directory",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "webfetch",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "websearch",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "question",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "read",
+        "resource": "*.env",
+        "effect": "deny"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.*",
+        "effect": "deny"
+      },
+      {
+        "action": "read",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "glob",
+        "resource": "*.env",
+        "effect": "deny"
+      },
+      {
+        "action": "glob",
+        "resource": "*.env.*",
+        "effect": "deny"
+      },
+      {
+        "action": "glob",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "grep",
+        "resource": "*.env",
+        "effect": "deny"
+      },
+      {
+        "action": "grep",
+        "resource": "*.env.*",
+        "effect": "deny"
+      },
+      {
+        "action": "grep",
+        "resource": "*.env.example",
+        "effect": "allow"
+      },
+      {
+        "action": "browser",
+        "resource": "*",
+        "effect": "deny"
+      },
+      {
+        "action": "skill",
+        "resource": "browser",
+        "effect": "deny"
+      }
+    ]
+  }
+}

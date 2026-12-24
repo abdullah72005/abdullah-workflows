@@ -1,0 +1,172 @@
+{
+  "architect": {
+    "codex": {
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "auth": "subscription"
+    },
+    "claude": {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "auth": "subscription"
+    }
+  },
+  "workers": {
+    "explorer": {
+      "provider": "opencode-go",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "low",
+      "billing": "go"
+    },
+    "implementer": {
+      "provider": "opencode-go",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "high",
+      "billing": "go"
+    },
+    "reviewer": {
+      "provider": "opencode-go",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "high",
+      "billing": "go"
+    }
+  },
+  "fallback": {
+    "enabled": false,
+    "codex": {
+      "model": "gpt-6-luna",
+      "effort": "medium"
+    },
+    "claude": {
+      "model": "claude-haiku-4-5",
+      "effort": "medium"
+    },
+    "require_per_run_consent": true
+  },
+  "limits": {
+    "max_corrections_per_batch": 7,
+    "max_quota_wait_hours": 48,
+    "max_batches": 12,
+    "max_worker_seconds": 14400,
+    "max_architect_seconds": 14400,
+    "max_check_seconds": 14400,
+    "max_stage_seconds": 17000,
+    "max_explorer_calls_per_run": 8,
+    "max_grant_lock_wait_seconds": 5.0,
+    "max_context_chars": 200000
+  },
+  "permissions": {
+    "trusted_development": true,
+    "allow_auto_local_edits_and_docker": true,
+    "allow_push": false,
+    "allow_deploy": false,
+    "allow_production": false
+  },
+  "verification": {
+    "require_checks": true,
+    "require_docker_source_proof": true,
+    "runtime_inputs": {
+      "patterns": [
+        ".env",
+        ".env.*",
+        "*.env",
+        "docker-compose*.yml",
+        "docker-compose*.yaml",
+        "compose*.yml",
+        "compose*.yaml",
+        "Dockerfile*",
+        ".dockerignore",
+        "requirements*.txt",
+        "poetry.lock",
+        "uv.lock",
+        "Pipfile.lock",
+        "package-lock.json",
+        "pnpm-lock.yaml",
+        "yarn.lock",
+        "go.sum",
+        "Cargo.lock",
+        "Gemfile.lock",
+        "composer.lock",
+        ".python-version",
+        ".nvmrc",
+        ".tool-versions",
+        ".envrc",
+        ".npmrc",
+        "uv.toml",
+        "mise.toml",
+        "docker-bake.hcl"
+      ],
+      "max_files": 2000,
+      "max_total_bytes": 20971520,
+      "declared": [],
+      "required": [],
+      "heuristic": true,
+      "exclude": [],
+      "disposable": []
+    },
+    "environment_names": [
+      "PATH",
+      "PYTHONPATH",
+      "VIRTUAL_ENV",
+      "CONDA_PREFIX",
+      "NODE_ENV",
+      "NODE_OPTIONS",
+      "COMPOSE_FILE",
+      "COMPOSE_PROJECT_NAME",
+      "DOCKER_HOST",
+      "DOCKER_CONTEXT",
+      "PIP_INDEX_URL",
+      "UV_INDEX_URL",
+      "npm_config_registry"
+    ],
+    "command_policy": {
+      "reject_interpreter_strings": true,
+      "reject_indirect_docker": true,
+      "reject_arbitrary_scripts": true,
+      "exceptions": []
+    }
+  },
+  "schema_version": 3,
+  "skills": {
+    "roots": [],
+    "max_skills_per_role": 6,
+    "max_instruction_bytes": 32768,
+    "max_resource_bytes": 131072,
+    "max_total_bytes": 163840,
+    "bundles": {
+      "superpowers": [
+        "using-superpowers",
+        "brainstorming",
+        "writing-plans",
+        "verification-before-completion"
+      ]
+    }
+  },
+  "runtime": {
+    "supervisor_version": "3.1.0",
+    "opencode_version": "auto",
+    "opencode_supported": [
+      ">=1.18 <2.0",
+      ">=2.2 <3.0"
+    ]
+  },
+  "authorization": {
+    "sensitive_cli_enabled": false,
+    "isolation_profile": "host",
+    "container_profile_enabled": false
+  },
+  "risk_policy": {
+    "mechanical": {
+      "independent_review": false,
+      "minimum_checks": 1
+    },
+    "ordinary": {
+      "independent_review": true,
+      "minimum_checks": 1
+    },
+    "high": {
+      "independent_review": true,
+      "minimum_checks": 2
+    }
+  }
+}

@@ -1,0 +1,273 @@
+"""v3.1: read-only stages must preserve candidate source.
+
+These tests use a real temporary Git checkout and fake executable CLIs.  They
+exercise the production dispatch boundary (``call_model``/``stage_run``), not
+only a helper, and never launch a real model.
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+import test_orchestrator as baseline
+orc = baseline.orc
+
+
+FAKE_CLI = r'''#!/usr/bin/env python3
+import json, os, pathlib, subprocess, sys
+args = sys.argv[1:]
+name = pathlib.Path(sys.argv[0]).name
+mode = os.environ.get('FAKE_MUTATION', 'none')
+if '--version' in args:
+    print('1.18.35')
+    sys.exit(0)
+
+def mutate():
+    root = pathlib.Path(os.environ.get('FAKE_MUTATION_ROOT', '.'))
+    app = root / 'app.py'
+    if mode in {'tracked', 'malformed', 'exit1', 'escaped_valid',
+                'escaped_malformed', 'escaped_exit1'}:
+        app.write_text(app.read_text() + '# mutated by read-only stage\n')
+    elif mode == 'untracked':
+        (root / 'new_file.py').write_text('value = 9\n')
+    elif mode == 'untracked_delete':
+        (root / 'tracked_new.py').unlink()
+    elif mode == 'staged':
+        app.write_text(app.read_text() + '# staged mutation\n')
+        subprocess.run(['git', 'add', 'app.py'], check=True)
+    elif mode == 'commit':
+        app.write_text(app.read_text() + '# committed mutation\n')
+        subprocess.run(['git', 'add', 'app.py'], check=True)
+        subprocess.run(['git', 'commit', '-qm', 'worker commit'], check=True,
+                       env={**os.environ, 'GIT_AUTHOR_NAME': 'Worker',
+                            'GIT_AUTHOR_EMAIL': 'w@example.com',
+                            'GIT_COMMITTER_NAME': 'Worker',
+                            'GIT_COMMITTER_EMAIL': 'w@example.com'})
+    if mode.startswith('escaped'):
+        # Escape the guard's session but inherit the run/job markers.
+        child = subprocess.Popen([sys.executable, '-c',
+                                  'import time; time.sleep(120)'],
+                                 start_new_session=True)
+        pathlib.Path(os.environ['FAKE_CHILD_PID']).write_text(str(child.pid))
+
+mutate()
+if name == 'codex':
+    output = pathlib.Path(args[args.index('--output-last-message') + 1])
+    kind = output.parent.name.split('-')[0]
+else:
+    role = args[args.index('--agent') + 1].replace('abdullah-', '')
+    kind = role
+if kind == 'plan':
+    report = {'contract_version': 2, 'status': 'complete', 'summary': 'plan',
+              'invariants': ['Keep behavior'], 'blocker': '',
+              'batches': [{'title': 'batch', 'goal': 'change', 'acceptance': ['done'],
+                           'checks': [[sys.executable, '-c', 'pass']], 'risk': 'ordinary'}]}
+elif kind in {'decision', 'diagnose', 'integration'}:
+    report = {'contract_version': 2, 'verdict': 'approved', 'reason': 'inspected',
+              'inspected': ['app.py'], 'correction': '', 'dismissed_findings': []}
+elif kind == 'reviewer':
+    report = {'contract_version': 2, 'status': 'complete', 'summary': 'reviewed',
+              'findings': [], 'evidence': ['app.py:1'], 'files': ['app.py'],
+              'tests': [], 'unknowns': [], 'blocker': ''}
+else:
+    report = {'contract_version': 2, 'status': 'complete', 'summary': 'read',
+              'files': ['app.py'], 'tests': [], 'evidence': ['app.py:1'],
+              'unknowns': [], 'blocker': ''}
+malformed = mode in {'malformed', 'escaped_malformed'}
+if name == 'codex':
+    output.write_text('not a json report' if malformed else json.dumps(report))
+    if mode in {'exit1', 'escaped_exit1'}:
+        sys.exit(3)
+else:
+    text = 'not a json report' if malformed else json.dumps(report)
+    print(json.dumps({'type': 'text', 'sessionID': 'ses_fake',
+                      'part': {'text': text}}))
+    print(json.dumps({'type': 'step_finish', 'sessionID': 'ses_fake',
+                      'part': {'reason': 'stop'}}))
+    if mode in {'exit1', 'escaped_exit1'}:
+        sys.exit(3)
+'''
+
+
+def install_fake_clis(root: Path):
+    bin_dir = root / "v31-bin"
+    bin_dir.mkdir()
+    script = bin_dir / "fake_cli.py"
+    script.write_text(FAKE_CLI)
+    script.chmod(0o755)
+    for name in ("codex", "claude", "opencode"):
+        (bin_dir / name).symlink_to(script)
+    return bin_dir
+
+
+class StageInvariantTests(unittest.TestCase):
+    setUp = baseline.ControlTests.setUp
+    tearDown = baseline.ControlTests.tearDown
+
+    def setUp(self):
+        baseline.ControlTests.setUp(self)
+        self.fakebin = install_fake_clis(self.root)
+        self.env = {"PATH": str(self.fakebin) + ":" + os.environ["PATH"],
+                    "OPENAI_API_KEY": "", "ANTHROPIC_API_KEY": ""}
+        env_patch = patch.dict(os.environ, self.env)
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+        os.environ.pop("FAKE_MUTATION", None)
+        self.addCleanup(lambda: os.environ.pop("FAKE_MUTATION", None))
+        # A read-only worker runs in a supervisor projection, so a compromised
+        # adapter is modelled as writing the live checkout by absolute path.
+        os.environ["FAKE_MUTATION_ROOT"] = str(self.project)
+        self.addCleanup(lambda: os.environ.pop("FAKE_MUTATION_ROOT", None))
+        self.child_pid_file = self.root / "escaped-child.pid"
+        os.environ["FAKE_CHILD_PID"] = str(self.child_pid_file)
+        self.addCleanup(lambda: os.environ.pop("FAKE_CHILD_PID", None))
+        self.addCleanup(self._kill_escaped_child)
+
+    def _escaped_pid(self):
+        try:
+            return int(self.child_pid_file.read_text().strip())
+        except (OSError, ValueError):
+            return None
+
+    def _kill_escaped_child(self):
+        pid = self._escaped_pid()
+        if not pid:
+            return
+        try:
+            os.kill(pid, 9)
+        except OSError:
+            pass
+        try:
+            os.waitpid(pid, os.WNOHANG)
+        except (ChildProcessError, OSError):
+            pass
+
+    def _child_alive(self):
+        pid = self._escaped_pid()
+        if not pid:
+            return False
+        stat = orc.process_stat(pid)
+        return bool(stat and stat["state"] not in {"Z", "X", "x"})
+
+    def dispatch(self, kind="plan", role="architect", host="codex"):
+        return orc.call_model(
+            self.rundir, self.state, self.cfg, role, kind,
+            "prompt", self.project, host=host)
+
+    def reset_repo(self):
+        (self.project / "app.py").write_text("value = 1\n")
+        (self.project / "tracked_new.py").write_text("tracked = 1\n")
+        new_file = self.project / "new_file.py"
+        if new_file.exists():
+            new_file.unlink()
+        subprocess.run(["git", "add", "-A"], cwd=self.project, check=True,
+                       capture_output=True)
+        subprocess.run(["git", "commit", "-qm", "reset", "--allow-empty"],
+                       cwd=self.project, check=True, capture_output=True)
+
+    def reset_state(self):
+        # Each subtest models a fresh run, not a continuation of the previous
+        # uncertain dispatch.  Clear the retry ledger with the job records so a
+        # deliberately escaped survivor from one case cannot (correctly) block
+        # the next case as unresolved ownership.
+        self.state.update({
+            "status": "running", "phase": "plan", "pause_reason": None,
+            "completed_jobs": [], "failed_jobs": [],
+            "active_job": None, "active_check": None,
+            "retry_ledger": {}})
+        orc.save(self.rundir, self.state)
+
+    def test_source_mutation_blocks_and_preserves_evidence(self):
+        for mode, error in (("tracked", (orc.SourceMutationError, RuntimeError)),
+                            ("exit1", RuntimeError)):
+            with self.subTest(mode=mode):
+                self.reset_repo()
+                self.reset_state()
+                os.environ["FAKE_MUTATION"] = mode
+                with self.assertRaises(error) as raised:
+                    self.dispatch("plan")
+                job = self.state["failed_jobs"][-1]
+                self.assertEqual(job["status"], "blocked")
+                self.assertIsNone(self.state["active_job"])
+                self.assertIn("# mutated by read-only stage",
+                              (self.project / "app.py").read_text())
+                if mode == "tracked":
+                    self.assertTrue((Path(job["path"]) / "report.json").is_file())
+                    self.assertTrue((Path(job["path"]) / "source-mutation.json").is_file())
+                    self.assertEqual(
+                        raised.exception.diagnostics["paths"][0]["path"], "app.py")
+                    self.assertFalse(self.state["completed_jobs"])
+        # An unchanged pre-existing dirty tree is allowed.
+        self.reset_repo()
+        (self.project / "app.py").write_text("value = 2\n")
+        self.reset_state()
+        os.environ["FAKE_MUTATION"] = "none"
+        report, job = self.dispatch("plan")
+        self.assertEqual(report["status"], "complete")
+        self.assertEqual(job["status"], "complete")
+        self.assertEqual((self.project / "app.py").read_text(), "value = 2\n")
+        # stage_run reports the read-only refusal shape and keeps the work.
+        self.reset_repo()
+        self.reset_state()
+        os.environ["FAKE_MUTATION"] = "tracked"
+        result = orc.stage_run(self.state["id"])
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["stage"], "plan")
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("read-only", (result["pause_reason"] or "").lower())
+        state = orc.read_json(self.rundir / "state.json")
+        self.assertIsNone(state["active_job"])
+        self.assertTrue(state["failed_jobs"])
+
+    def test_escaped_child_containment_is_blocked_or_uncertain(self):
+        cases = [("escaped_valid", "dispatch"), ("escaped_malformed", "stage_run"),
+                 ("escaped_exit1", "dispatch")]
+        for mode, entry in cases:
+            with self.subTest(mode=mode):
+                self._kill_escaped_child()
+                self.reset_repo()
+                self.reset_state()
+                os.environ["FAKE_MUTATION"] = mode
+                if entry == "dispatch":
+                    with self.assertRaises((orc.SourceMutationError, RuntimeError)):
+                        self.dispatch("plan")
+                    state = self.state
+                else:
+                    result = orc.stage_run(state["id"])
+                    self.assertFalse(result["ok"])
+                    state = orc.read_json(self.rundir / "state.json")
+                job = state["failed_jobs"][-1]
+                self.assertIn(job["status"], {"blocked", "uncertain"})
+                if job["status"] == "blocked":
+                    self.assertIsNone(state["active_job"])
+                    self.assertFalse(self._child_alive(),
+                                     "blocked ownership must have no survivor")
+                else:
+                    # Unproven containment retains exact ownership.
+                    self.assertIsNotNone(state["active_job"])
+                    self.assertEqual(state["active_job"]["id"], job["id"])
+                    if mode == "escaped_malformed":
+                        self.assertEqual(state["status"], "uncertain")
+                self.assertIn("# mutated by read-only stage",
+                              (self.project / "app.py").read_text())
+
+    def test_failed_cleanup_never_clears_uncertain_ownership(self):
+        os.environ["FAKE_MUTATION"] = "escaped_valid"
+        with patch.object(orc.os, "kill", side_effect=OSError("cleanup denied")):
+            with self.assertRaises((orc.SourceMutationError, RuntimeError)):
+                self.dispatch("plan")
+        job = self.state["failed_jobs"][-1]
+        self.assertEqual(job["status"], "uncertain")
+        self.assertIsNotNone(self.state["active_job"])
+        self.assertEqual(self.state["active_job"]["id"], job["id"])
+        self.assertTrue(self._child_alive())
+        self.assertIn("# mutated by read-only stage", (self.project / "app.py").read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()

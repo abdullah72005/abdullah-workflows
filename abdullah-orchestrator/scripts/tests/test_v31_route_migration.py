@@ -1,0 +1,164 @@
+"""v3.1 schema-3 migration: recorded routes only, backup-first and reversible."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+import test_orchestrator as baseline
+orc = baseline.orc
+
+
+def recorded_routes():
+    return {
+        "architect": {"provider": "codex", "model": "gpt-6.1-sol",
+                      "effort": "high", "billing": "subscription"},
+        "explorer": {"provider": "opencode", "model": "opencode-go/small",
+                     "effort": "low", "billing": "go"},
+        "implementer": {"provider": "opencode", "model": "opencode-go/large",
+                        "effort": "high", "billing": "go"},
+        "reviewer": {"provider": "opencode", "model": "opencode-go/large",
+                     "effort": "high", "billing": "go"},
+    }
+
+
+class RouteMigrationTests(unittest.TestCase):
+    setUp = baseline.ControlTests.setUp
+    tearDown = baseline.ControlTests.tearDown
+
+    def setUp(self):
+        baseline.ControlTests.setUp(self)
+        bin_dir = self.root / "migration-bin"
+        bin_dir.mkdir()
+        fake = bin_dir / "opencode"
+        fake.write_text("#!/usr/bin/env python3\n"
+                        "import sys\n"
+                        "print('1.18.35' if '--version' in sys.argv else '--help')\n")
+        fake.chmod(0o755)
+        env_patch = patch.dict(os.environ, {
+            "PATH": str(bin_dir) + ":" + os.environ["PATH"]})
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+
+    def legacy_state(self, **updates):
+        self.state.update({
+            "schema_version": 2,
+            "config_schema_version": 2,
+            "status": "paused",
+            "phase": "accept",
+            "plan": {"batches": [{"title": "one", "checks": [["true"]]}]},
+            "plan_version": "plan-v1",
+            "model_routes": recorded_routes(),
+            "verification": {"path": "/old/verification.json", "passed": True},
+            "review": {"status": "complete", "findings": []},
+            "check_progress": {"identity": {}, "finished": True},
+            "single_batch_verification": {"path": "/old/batch.json"},
+            "architect_verdict": {"verdict": "approved"},
+            "final_verdict": {"verdict": "approved"},
+            "accepted_batches": [{"index": 0}],
+            "completed_jobs": [
+                {"id": "decision-1", "kind": "decision", "role": "architect",
+                 "status": "complete", "path": "/old/decision"},
+                {"id": "impl-1", "kind": "implementer", "role": "implementer",
+                 "status": "complete", "path": "/old/impl",
+                 "route": {"provider": "opencode", "model": "opencode-go/large",
+                           "effort": "high", "billing": "go"}}],
+        })
+        self.state.update(updates)
+        orc.save(self.rundir, self.state)
+        return self.state
+
+    def test_backup_first_migration_uses_recorded_routes_and_invalidates_approvals(self):
+        for phase, expected_phase in (("accept", "verify"), ("integrate", "integrate")):
+            with self.subTest(phase=phase):
+                self.legacy_state(phase=phase, batch_index=2)
+                before_bytes = (self.rundir / "state.json").read_bytes()
+                before = orc.state_compatibility(self.state)
+                self.assertEqual(before["status"], "migration_required")
+                result = orc.migrate_run("test-run00", backup_dir=self.root / "backups")
+                self.assertTrue(result["migrated"])
+                self.assertTrue(Path(result["backup"]).is_file())
+                self.assertEqual(Path(result["backup"]).read_bytes(), before_bytes)
+                state = orc.read_json(self.rundir / "state.json")
+                self.assertEqual(state["schema_version"], orc.STATE_SCHEMA_VERSION)
+                self.assertEqual(state["config_schema_version"], orc.CONFIG_SCHEMA_VERSION)
+                self.assertEqual(state["migration_route_source"], "recorded_routes")
+                for role in ("explorer", "implementer", "reviewer"):
+                    self.assertEqual(state["model_routes"][role]["worker_provider"],
+                                     "opencode-go")
+                self.assertIsNone(state["verification"])
+                self.assertIsNone(state["review"])
+                self.assertIsNone(state["check_progress"])
+                self.assertIsNone(state["final_verdict"])
+                self.assertEqual(state["phase"], expected_phase)
+                self.assertIn("decision-1", [job["id"] for job in
+                                             state["migration_invalidated_jobs"]])
+                self.assertNotIn("decision-1", [job["id"] for job in
+                                                state["completed_jobs"]])
+                self.assertEqual(state["status"], "paused")
+                self.assertEqual(state["accepted_batches"], [{"index": 0}])
+                self.assertEqual(orc.state_compatibility(state)["status"], "current")
+
+    def test_restore_refuses_corrupt_or_mismatched_backup_and_active_destination(self):
+        self.legacy_state()
+        before = (self.rundir / "state.json").read_bytes()
+        bad = self.root / "bad-backup.json"
+        bad.write_text("{invalid")
+        with self.assertRaisesRegex(RuntimeError, "invalid JSON"):
+            orc.restore_run("test-run00", bad, "restore")
+        self.assertEqual((self.rundir / "state.json").read_bytes(), before)
+        valid = orc.read_json(self.rundir / "state.json")
+        cases = [
+            ({**valid, "id": "other-run"}, "identity"),
+            ({**valid, "project": str(self.root / "other-project")}, "project"),
+            ({**valid, "status": "running"}, "running"),
+            ({**valid, "status": "uncertain"}, "uncertain"),
+            ({**valid, "status": "paused", "active_job": {"id": "live"}},
+             "active or uncertain"),
+            ({**valid, "schema_version": orc.STATE_SCHEMA_VERSION + 1}, "newer"),
+        ]
+        for index, (backup_state, pattern) in enumerate(cases):
+            with self.subTest(pattern=pattern):
+                path = self.root / f"invalid-{index}.json"
+                orc.atomic_json(path, backup_state)
+                with self.assertRaisesRegex((ValueError, RuntimeError), pattern):
+                    orc.restore_run("test-run00", path, "restore")
+                self.assertEqual((self.rundir / "state.json").read_bytes(), before)
+        self.assertFalse((self.rundir / "restores").exists())
+        # An active/uncertain destination is refused before the backup is read.
+        active_backup = self.root / "valid-backup.json"
+        orc.atomic_json(active_backup, valid)
+        self.state["active_job"] = {"id": "live", "status": "uncertain"}
+        self.state["status"] = "uncertain"
+        orc.save(self.rundir, self.state)
+        with self.assertRaisesRegex(RuntimeError, "active or uncertain"):
+            orc.restore_run("test-run00", active_backup, "restore")
+        state = orc.read_json(self.rundir / "state.json")
+        self.assertEqual(state["active_job"]["id"], "live")
+        self.assertNotEqual(before, (self.rundir / "state.json").read_bytes())
+
+    def test_legacy_config_normalization_and_newer_schema_rejection(self):
+        cfg = orc.read_json(orc.HERE / "config.example.json")
+        cfg["schema_version"] = 2
+        for spec in cfg["workers"].values():
+            spec.pop("provider", None)
+            spec.pop("billing", None)
+        orc.atomic_json(orc.CONFIG_PATH, cfg)
+        before = Path(orc.CONFIG_PATH).read_bytes()
+        loaded = orc.config()
+        self.assertEqual(loaded["schema_version"], 2)
+        route = orc.model_route(loaded, "codex", "implementer", project=self.project)
+        self.assertEqual(route["worker_provider"], "opencode-go")
+        self.assertEqual(route["billing"], "go")
+        self.assertEqual(Path(orc.CONFIG_PATH).read_bytes(), before)
+        cfg = orc.read_json(orc.HERE / "config.example.json")
+        cfg["schema_version"] = orc.CONFIG_SCHEMA_VERSION + 1
+        orc.atomic_json(orc.CONFIG_PATH, cfg)
+        with self.assertRaisesRegex(ValueError, "newer"):
+            orc.config()
+
+
+if __name__ == "__main__":
+    unittest.main()
