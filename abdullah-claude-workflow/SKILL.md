@@ -33,7 +33,7 @@ This is an automated workflow. It overrides only the manual skills' rule against
 - **Ask the user directly**: one focused question with a recommendation, only when a material choice cannot safely be inferred. Decide routine engineering details without interrupting.
 - **You cannot overrule the acceptor.** If you disagree with its verdict or a finding, ask the user.
 - Never call the abdullah-orchestrator MCP server's tools (`orchestrator_start`, `orchestrator_stage`, `orchestrator_status` and the rest).
-- No helper scripts.
+- No helper scripts. Planning throwaways in the handoff folder's `spike/` are fine.
 - **One run at a time.** Before you dispatch an implementer and before every heavy command, do the **Run check**. If a build, test or device run you did not start is going, do not start alongside it, wait on it or kill it: tell the user what it is and since when, and end your turn.
 - Never stop, kill or remove a process or container unless it is your own: its command and start time match a call you made.
 - **Leave nothing running.** A server a check needs may run in the background, and you stop it before you end the run.
@@ -224,7 +224,7 @@ If there was more than one batch: run every distinct test command of all batches
 
 After the verdict on the whole task, run any `GIT` action due at the end. Do the Run check: nothing you or your agents started may still be running.
 
-Final message: delivered behavior; commit range; each test command and exit code; the acceptor's verdict; limitations (including a skipped review and any existing uncommitted changes); **what only the user can check** (a visual check that was not done, real devices, external services, production); screenshots and mockup links; agent names with their saved report paths; leftover worktrees and branches. State what was pushed or opened, or that nothing was, and that the handoff files are left uncommitted.
+Final message: delivered behavior; commit range; each test command and exit code; the acceptor's verdict and its live proof line; limitations (including a skipped review and any existing uncommitted changes); **what only the user can check** (a visual check that was not done, real devices, external services, production); screenshots and mockup links; agent names with their saved report paths; leftover worktrees and branches. State what was pushed or opened, or that nothing was, and that the handoff files are left uncommitted.
 
 ### If the user changes something mid-run
 

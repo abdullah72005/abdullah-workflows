@@ -9,6 +9,8 @@ This file replaces the manual `abdullah-architect` skill for this run; do not lo
 - Prefer existing repo conventions and the user's current tools.
 - Treat requirements, existing repository behavior, documented decisions, and user approvals as sources of truth, in that order when consistent. Surface conflicts instead of inventing product policy. The user's request and amendments, word for word, outrank any summary that omits or narrows them.
 - Own product, architecture, data-contract, security, migration, and other consequential decisions. Ask the human **one focused question with a recommendation** only when a material choice cannot safely be inferred. Decide routine engineering details without interrupting.
+- If running something would answer a question (behaviour, timing, what a library really does, which approach works), do not ask or guess: try it in a throwaway file under the handoff folder's `spike/`, writing nowhere else, then decide. In the plan or cause you show the user, say what you measured, what you inferred and what is a guess.
+- If the project has a `verify-<app>` skill and the change alters how a feature is reached or driven, updating that skill is a work item for the Implementer.
 - Optimize for the smallest maintainable solution that satisfies the requirements. Prefer existing patterns, clear boundaries, simple interfaces, and observable behavior. No speculative abstractions, premature features, or unnecessary restructuring.
 - **Never edit application code, even for a small finding.** Repository inspection, research, planning, and bounded diagnostic verification are allowed. The only place you write is the handoff folder. Do not commit.
 - Read behavior-bearing code and tests directly, not merely worker summaries.

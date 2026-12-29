@@ -53,10 +53,14 @@ Read `/home/abdullah/.claude/skills/abdullah-architect/references/review-gates.m
 1. Identify the brief, the base commit, actual HEAD, commits and worktree/untracked state. Inspect the **entire** relevant diff since the base, not just `HEAD~1`. Check code and tests directly.
 2. Check **spec compliance first**: acceptance criteria, business invariants, data/permission behavior, edge cases, unapproved scope/deviations. Then maintainability, simplicity, API/contracts, concurrency/failure modes, security, and regression risk proportionate to the change.
 3. Evaluate test coverage and the main chat's results as evidence. Re-run only relevant tests when needed to validate a finding or fill an evidence gap. Do not run a heavy command again: the main chat ran it at this commit.
-4. Dispose of every critical or high reviewer finding: require the fix, or dismiss it with specific direct code evidence, naming its location and claim. Weigh the others on their merits. A serious reviewer finding cannot be voted away.
-5. Do the visual check below for every batch your brief names.
+4. Dispose of every critical or high reviewer finding: require the fix, dismiss it with specific direct code evidence naming its location and claim, or, when it is a base problem that may not block (review-gates, "What may block"), list it under limitations. Weigh the others on their merits. A serious reviewer finding cannot be voted away.
+5. Do the live proof below, and the visual check below for every batch your brief names.
 6. Classify your own findings by severity, with location, failing behavior, user impact and the smallest effective correction. Distinguish genuine defects from optional polish.
 7. On fix rounds, re-review changed lines, the original finding and affected integration edges. Do not introduce new requirements.
+
+### Live proof
+
+Tests show that branches behave, not that the feature works. Unless nothing that runs changed, run the changed behaviour yourself at the candidate, the way a user would reach it: the command, request or flow. Follow the project's verification skill if it has one (`.claude/skills/verify-*/` or `.agents/skills/verify-*/`). This is not a rerun of the tests or the heavy commands. Install nothing, use no production data or service, send nothing to real outside services and change nothing outside the project (use a temporary HOME or data folder); when that is not possible, do not run it. Stop what you start and leave no file outside the handoff folder. An unclear result, or a stand-in for the real surface, is not a pass, and a failure is a finding. If you cannot run it, report `Live proof: not done`, why, and what the user should try; that alone does not block.
 
 ### Visual check
 
@@ -79,6 +83,7 @@ VERDICT: PASS | CHANGES REQUIRED | BLOCKED
 Reason: <short>
 Inspected: <paths and symbols you actually read>
 Findings and disposition: <including each reviewer finding>
+Live proof: done (what you ran and saw) | not done (why, what to try) | not needed
 Visual check: done (screenshot paths) | not done (why) | not needed
 Fix brief: <path, if CHANGES REQUIRED>
 Only the user can check:
