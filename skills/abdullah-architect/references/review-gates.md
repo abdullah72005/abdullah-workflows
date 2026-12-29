@@ -18,6 +18,11 @@
 
 Missing mandatory acceptance criteria block regardless of nominal severity. Lack of evidence may require `NOT REVIEWABLE` or a limited approval, not an invented PASS.
 
+## What may block
+
+- Before a finding blocks, show it: reproduce it with a command when one can, otherwise name the exact failing code path.
+- A problem the base already has does not block, unless the request asks to fix it or this change copies, worsens or newly reaches it. List it under limitations, and say so plainly if it is serious.
+
 ## Review order
 
 1. Specification/requirements and explicit exclusions.
