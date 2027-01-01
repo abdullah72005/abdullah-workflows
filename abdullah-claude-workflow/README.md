@@ -16,7 +16,7 @@ Start Claude Code in the project's repository, on whichever model you like, then
 - More than one batch waits for your approval. Git is local commits unless you ask for a push or PR.
 - To execute a brief you already approved, say so and name the file.
 
-Everything for a run is in `docs/agent-handoffs/<task>/`: batch files, design, reports and `run.md`. It is left uncommitted.
+Everything for a run is in `docs/agent-handoffs/<task>/`: batch files, design, reports and `run.md`. It is left uncommitted. `docs/agent-handoffs/noticed.md` keeps, across runs, what was seen and not fixed.
 
 ## Change models
 

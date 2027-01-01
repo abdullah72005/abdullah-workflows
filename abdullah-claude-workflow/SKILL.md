@@ -55,7 +55,7 @@ This workflow **always uses `abdullah-skills`**, without the user naming it.
 - Load for yourself only skills that help your own job. When the request is unclear, you may use `brainstorming`, or `grilling` with `domain-modeling`, directly with the user. Put their result in the handoff folder, then continue planning here.
 - Never use or assign `writing-plans`, `executing-plans`, `subagent-driven-development`, `dispatching-parallel-agents`, `using-git-worktrees`, `finishing-a-development-branch`, `requesting-code-review` or `/code-review`: this workflow already does that work.
 - UI batches always use `impeccable`. Tests always follow `/home/abdullah/.agents/skills/abdullah-skills/references/testing.md`.
-- **Tiny edit:** say this workflow is overkill and ask whether to do it directly. If the user says yes, the workflow ends and you work as a normal chat.
+- **Small work:** say this workflow is overkill and ask whether to do it directly when the task is a tiny edit, a small change that is easy to undo and touches no money, login, permissions or stored data, or a small follow-up after the final report. If the user says yes, the workflow ends and you work as a normal chat.
 
 ## Models
 
@@ -221,6 +221,8 @@ Never waive a failing test or finding to stay under the limit.
 ### 7. Finish
 
 If there was more than one batch: run every distinct test command of all batches once at the final HEAD (as in step 4, heavy ones last), then dispatch one new `ac-acceptor` with the ACCEPT brief and `Job: FINAL INTEGRATION ACCEPT` over `BASE..HEAD`.
+
+**Noticed, not fixed:** add what this run saw and left (deferred findings, problems the base already has) to `docs/agent-handoffs/noticed.md`, one line each: date, task, path, problem. Read the file first: when a new line shares its cause with older ones, tell the user and recommend fixing the cause.
 
 After the verdict on the whole task, run any `GIT` action due at the end. Do the Run check: nothing you or your agents started may still be running.
 
